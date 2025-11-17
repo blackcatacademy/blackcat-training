@@ -1,0 +1,48 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+require __DIR__ . '/../src/autoload.php';
+
+use BlackCat\Training\Config\TrainingConfig;
+
+$configPath = $argv[1] ?? __DIR__ . '/../content/courses.php';
+$command = $argv[2] ?? 'course:list';
+$args = array_slice($argv, 3);
+
+$config = TrainingConfig::fromFile($configPath);
+$catalog = $config->catalog();
+
+switch ($command) {
+    case 'course:list':
+        foreach ($catalog->all() as $course) {
+            printf("- %s\t%s\t%s\n", $course->id(), $course->title(), $course->difficulty());
+        }
+        break;
+    case 'course:show':
+        $id = $args[0] ?? null;
+        if ($id === null) {
+            usage('course:show <id>');
+        }
+        $course = $catalog->get($id);
+        echo json_encode([
+            'id' => $course->id(),
+            'title' => $course->title(),
+            'description' => $course->description(),
+            'modules' => $course->modules(),
+            'difficulty' => $course->difficulty(),
+        ], JSON_PRETTY_PRINT) . PHP_EOL;
+        break;
+    default:
+        usage();
+}
+
+function usage(string $message = ''): void
+{
+    if ($message !== '') {
+        fwrite(STDERR, $message . PHP_EOL);
+    }
+    fwrite(STDERR, "Usage: training <config> course:list|course:show <id>\n");
+    exit(1);
+}
